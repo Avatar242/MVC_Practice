@@ -1,0 +1,281 @@
+﻿
+@Html.AntiForgeryToken()
+@{
+    ViewBag.Title = "Catálogo de Películas";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Catálogo de Películas</h2>
+        <button type="button" class="btn btn-primary" onclick="AbrirModal(0)">
+            <i class="fa fa-plus"></i> Nueva Película
+        </button>
+    </div>
+
+    <!-- TABLA DE RESULTADOS -->
+    <table class="table table-striped table-hover table-bordered" id="tablaPeliculas">
+        <thead class="thead-dark">
+            <tr>
+                <th>Título</th>
+                <th>Director</th>
+                <th>Género</th>
+                <th>Precio ($)</th>
+                <th>Stock</th>
+                <th style="width: 150px;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Aquí jQuery inyectará las filas -->
+            <tr><td colspan="6" class="text-center">Cargando catálogo...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- MODAL DE CREACIÓN / EDICIÓN -->
+<div class="modal fade" id="modalPelicula" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tituloModal">Nueva Película</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="frmPelicula">
+                    <input type="hidden" id="Id" value="0" />
+
+                    <div class="form-group">
+                        <label>Título</label>
+                        <input type="text" class="form-control" id="Titulo" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Director</label>
+                        <input type="text" class="form-control" id="Director" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Género</label>
+                        <select class="form-control" id="GeneroId">
+                            <!-- Se llena con AJAX -->
+                            <option value="">-- Seleccione --</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Precio Alquiler</label>
+                                <input type="number" class="form-control" id="PrecioAlquiler" step="0.01" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Stock Inicial</label>
+                                <input type="number" class="form-control" id="Stock" />
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="Guardar()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        var generosCargados = false;
+
+        // Configuración Global de AJAX para CSRF
+        $.ajaxPrefilter(function (options, originalOptions, jqXHR) {
+            if (options.type.toUpperCase() === "POST") {
+                var token = $('input[name="__RequestVerificationToken"]').val();
+                if (token) {
+                    // Opción A: Enviar como Header (Estándar moderno)
+                    jqXHR.setRequestHeader("__RequestVerificationToken", token);
+
+                    // Opción B: Si el controlador MVC espera Formulario, se envía en data.
+                    // Pero como usamos JSON, el Header es la opción correcta.
+                }
+            }
+        });
+
+        $(document).ready(function () {
+            CargarTabla();
+            CargarGeneros(); // Precargamos el combo al iniciar
+        });
+
+        // 1. LISTAR (GET)
+        function CargarTabla() {
+            $.ajax({
+                url: "/Peliculas/Listar",
+                type: "GET",
+                dataType: "json",
+                contentType: "application/json; charset=utf-8",
+                success: function (respuesta) {
+                    var html = "";
+                    
+                    if (respuesta.error) {
+                        alert("Error al cargar lista: " + respuesta.error);
+                        return;
+                    }
+
+                    if (respuesta.data.length === 0) {
+                        html = "<tr><td colspan='6' class='text-center'>No se encontraron películas.</td></tr>";
+                    } else {
+                        $.each(respuesta.data, function (i, item) {
+                            html += "<tr>";
+                            html += "<td>" + item.Titulo + "</td>";
+                            html += "<td>" + (item.Director || "-") + "</td>";
+                            html += "<td>" + item.NombreGenero + "</td>"; // Propiedad extendida DTO
+                            html += "<td>" + item.PrecioAlquiler.toFixed(2) + "</td>";
+                            html += "<td>" + item.Stock + "</td>";
+                            html += "<td>";
+                            html += "<button class='btn btn-warning btn-sm mr-2' onclick='AbrirModal(" + item.Id + ")'>Editar</button>";
+                            html += "<button class='btn btn-danger btn-sm' onclick='Eliminar(" + item.Id + ")'>Borrar</button>";
+                            html += "</td>";
+                            html += "</tr>";
+                        });
+                    }
+                    $("#tablaPeliculas tbody").html(html);
+                },
+                error: function (err) {
+                    alert("Error de servidor (Listar): " + err.responseText);
+                }
+            });
+        }
+
+        // 2. CARGAR COMBO DE GÉNEROS
+        function CargarGeneros() {
+            if (generosCargados) return;
+
+            $.ajax({
+                url: "/Peliculas/ListarGeneros",
+                type: "GET",
+                dataType: "json",
+                contentType: "application/json; charset=utf-8",
+                success: function (lista) {
+                    var opciones = '<option value="">-- Seleccione --</option>';
+                    $.each(lista, function (i, item) {
+                        opciones += '<option value="' + item.Id + '">' + item.Nombre + '</option>';
+                    });
+                    $("#GeneroId").html(opciones);
+                    generosCargados = true;
+                },
+                error: function (err) {
+                    console.log("Error cargando géneros: " + err.responseText);
+                }
+            });
+        }
+
+        // 3. ABRIR MODAL (Crear o Editar)
+        function AbrirModal(id) {
+            // Limpiar formulario siempre
+            $("#Id").val(0);
+            $("#Titulo").val("");
+            $("#Director").val("");
+            $("#GeneroId").val("");
+            $("#PrecioAlquiler").val("");
+            $("#Stock").val("");
+
+            if (id === 0) {
+                // MODO CREAR
+                $("#tituloModal").text("Nueva Película");
+                $("#modalPelicula").modal("show");
+            } else {
+                // MODO EDITAR: Traer datos con AJAX
+                $.ajax({
+                    url: "/Peliculas/Obtener/" + id,
+                    type: "GET",
+                    dataType: "json",
+                    contentType: "application/json; charset=utf-8",
+                    success: function (dto) {
+                        if (dto.error) {
+                            alert("Error: " + dto.error);
+                            return;
+                        }
+
+                        $("#Id").val(dto.Id);
+                        $("#Titulo").val(dto.Titulo);
+                        $("#Director").val(dto.Director);
+                        $("#GeneroId").val(dto.GeneroId);
+                        $("#PrecioAlquiler").val(dto.PrecioAlquiler);
+                        $("#Stock").val(dto.Stock);
+
+                        $("#tituloModal").text("Editar Película");
+                        $("#modalPelicula").modal("show");
+                    },
+                    error: function (err) {
+                        alert("Error al obtener película: " + err.responseText);
+                    }
+                });
+            }
+        }
+
+        // 4. GUARDAR (POST)
+        function Guardar() {
+            // Construir objeto DTO
+            var pelicula = {
+                Id: $("#Id").val(),
+                Titulo: $("#Titulo").val(),
+                Director: $("#Director").val(),
+                GeneroId: $("#GeneroId").val(),
+                PrecioAlquiler: $("#PrecioAlquiler").val(),
+                Stock: $("#Stock").val()
+            };
+
+            // Validaciones básicas de cliente
+            if (pelicula.Titulo == "" || pelicula.GeneroId == "") {
+                alert("Título y Género son obligatorios.");
+                return;
+            }
+
+            $.ajax({
+                url: "/Peliculas/Guardar",
+                type: "POST",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(pelicula),
+                dataType: "json",
+                success: function (respuesta) {
+                    if (respuesta.success) {
+                        $("#modalPelicula").modal("hide");
+                        CargarTabla(); // Recargar lista
+                    } else {
+                        // Error de negocio controlado (ej: Título duplicado)
+                        alert("Atención: " + respuesta.message);
+                    }
+                },
+                error: function (err) {
+                    alert("Error al guardar: " + err.responseText);
+                }
+            });
+        }
+
+        // 5. ELIMINAR (Soft Delete)
+        function Eliminar(id) {
+            if (confirm("¿Está seguro de eliminar esta película?")) {
+                $.ajax({
+                    url: "/Peliculas/Eliminar/" + id,
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    success: function (respuesta) {
+                        if (respuesta.success) {
+                            CargarTabla();
+                        } else {
+                            alert("Error: " + respuesta.message);
+                        }
+                    },
+                    error: function (err) {
+                        alert("Error al eliminar: " + err.responseText);
+                    }
+                });
+            }
+        }
+    </script>
+}

@@ -1,0 +1,294 @@
+﻿@{
+    ViewBag.Title = "Nuevo Arriendo";
+}
+
+<div class="container mt-4">
+    <h2>Nuevo Arriendo</h2>
+    <hr />
+
+    <!-- SECCIÓN 1: CABECERA -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">Datos del Arriendo</div>
+        <div class="card-body">
+            <div class="form-row">
+                <!-- Cliente -->
+                <div class="form-group col-md-6">
+                    <label>Cliente</label>
+                    <select id="cboCliente" class="form-control">
+                        <option value="">-- Seleccione Cliente --</option>
+                    </select>
+                </div>
+
+                <!-- Película -->
+                <div class="form-group col-md-4">
+                    <label>Película (Stock disponible)</label>
+                    <select id="cboPelicula" class="form-control">
+                        <option value="">-- Seleccione Película --</option>
+                    </select>
+                </div>
+
+                <!-- Botón Agregar -->
+                <div class="form-group col-md-2 d-flex align-items-end">
+                    <button class="btn btn-success btn-block" onclick="AgregarAlCarrito()">
+                        <i class="fa fa-plus"></i> Agregar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECCIÓN 2: DETALLE (CARRITO) -->
+    <div class="card">
+        <div class="card-header">Películas Seleccionadas</div>
+        <div class="card-body p-0">
+            <table class="table table-bordered mb-0" id="tablaDetalle">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Película</th>
+                        <th>Precio</th>
+                        <th style="width: 100px;">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Aquí se agregan filas dinámicamente -->
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer text-right">
+            <h4>Total: $<span id="lblTotal">0.00</span></h4>
+            <button class="btn btn-primary btn-lg mt-2" onclick="GuardarArriendo()">
+                Confirmar Arriendo
+            </button>
+        </div>
+    </div>
+</div>
+
+<br />
+
+<!-- SECCIÓN 3: LISTADO DE ARRIENDOS ACTIVOS -->
+<div class="card border-info">
+    <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+        <span>Arriendos Activos (Pendientes de Devolución)</span>
+        <button class="btn btn-sm btn-light" onclick="CargarActivos()">
+            <i class="fa fa-sync"></i> Refrescar
+        </button>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-striped table-hover mb-0" id="tablaActivos">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Película</th>
+                    <th>Fecha Arriendo</th>
+                    <th>Precio</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td colspan="5" class="text-center">Cargando...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        // VARIABLE GLOBAL (ESTADO DEL CARRITO)
+        var carrito = []; // Array de objetos { Id, Titulo, Precio }
+
+        $(document).ready(function () {
+            CargarCombos();
+            CargarActivos(); 
+        });
+
+        // 1. CARGAR COMBOS (CLIENTES Y PELICULAS)
+        function CargarCombos() {
+            $.ajax({
+                url: "/Arriendos/CargarDatosIniciales",
+                type: "GET",
+                dataType: "json",
+                contentType: "application/json; charset=utf-8",
+                success: function (data) {
+                    if (data.error) { alert(data.error); return; }
+
+                    // Llenar Clientes
+                    $.each(data.clientes, function (i, item) {
+                        $("#cboCliente").append('<option value="' + item.Id + '">' + item.NombreCompleto + '</option>');
+                    });
+
+                    // Llenar Películas (Guardamos precio y stock en atributos data-)
+                    $.each(data.peliculas, function (i, item) {
+                        var texto = item.Titulo + " (Stock: " + item.Stock + " | $" + item.PrecioAlquiler + ")";
+                        $("#cboPelicula").append('<option value="' + item.Id + '" data-precio="' + item.PrecioAlquiler + '" data-titulo="' + item.Titulo + '">' + texto + '</option>');
+                    });
+                },
+                error: function (err) { alert("Error cargando datos: " + err.responseText); }
+            });
+        }
+
+        // 2. AGREGAR AL CARRITO (EN MEMORIA)
+        function AgregarAlCarrito() {
+            var idPelicula = $("#cboPelicula").val();
+
+            if (idPelicula == "") {
+                alert("Seleccione una película.");
+                return;
+            }
+
+            // Validar Duplicados (No arrendar la misma peli 2 veces en la misma transacción)
+            var yaExiste = carrito.find(p => p.Id == idPelicula);
+            if (yaExiste) {
+                alert("Esta película ya está en la lista.");
+                return;
+            }
+
+            // Obtener datos del option seleccionado
+            var opcion = $("#cboPelicula option:selected");
+            var titulo = opcion.data("titulo");
+            var precio = parseFloat(opcion.data("precio"));
+
+            // Agregar al array
+            carrito.push({ Id: idPelicula, Titulo: titulo, Precio: precio });
+
+            // Renderizar tabla
+            RenderizarCarrito();
+        }
+
+        // 3. RENDERIZAR CARRITO (DIBUJAR TABLA)
+        function RenderizarCarrito() {
+            var html = "";
+            var total = 0;
+
+            if (carrito.length === 0) {
+                html = "<tr><td colspan='3' class='text-center text-muted'>Ninguna película agregada.</td></tr>";
+            } else {
+                $.each(carrito, function (i, item) {
+                    total += item.Precio;
+                    html += "<tr>";
+                    html += "<td>" + item.Titulo + "</td>";
+                    html += "<td>$" + item.Precio.toFixed(2) + "</td>";
+                    html += "<td><button class='btn btn-danger btn-sm' onclick='Quitar(" + i + ")'>X</button></td>";
+                    html += "</tr>";
+                });
+            }
+
+            $("#tablaDetalle tbody").html(html);
+            $("#lblTotal").text(total.toFixed(2));
+        }
+
+        // 4. QUITAR DEL CARRITO
+        function Quitar(indice) {
+            carrito.splice(indice, 1); // Elimina 1 elemento en la posición indice
+            RenderizarCarrito();
+        }
+
+        // 5. GUARDAR ARRIENDO (ENVIAR AL SERVIDOR)
+        function GuardarArriendo() {
+            var idCliente = $("#cboCliente").val();
+
+            // Validaciones
+            if (idCliente == "") {
+                alert("Debe seleccionar un cliente.");
+                return;
+            }
+            if (carrito.length === 0) {
+                alert("Debe agregar al menos una película.");
+                return;
+            }
+
+            // Extraer solo los IDs para enviar al backend
+            var listaIds = carrito.map(function (item) { return parseInt(item.Id); });
+
+            // Enviar AJAX
+            var dataEnvio = {
+                clienteId: parseInt(idCliente),
+                peliculasIds: listaIds
+            };
+
+            $.ajax({
+                url: "/Arriendos/Guardar",
+                type: "POST",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(dataEnvio),
+                dataType: "json",
+                success: function (respuesta) {
+                    if (respuesta.success) {
+                        alert("¡Arriendo generado exitosamente!");
+                        // Reiniciar todo
+                        carrito = [];
+                        RenderizarCarrito();
+                        $("#cboCliente").val("");
+                        $("#cboPelicula").val("");
+
+                        // Opcional: Recargar combos para actualizar Stock visualmente
+                        // CargarCombos(); // Esto duplicaría opciones, mejor recargar página o limpiar combos
+                        location.reload();
+                    } else {
+                        alert("Error de Negocio: " + respuesta.message);
+                    }
+                },
+                error: function (err) { alert("Error de Servidor: " + err.responseText); }
+            });
+        }
+
+        function CargarActivos() {
+            $.ajax({
+                url: "/Arriendos/ListarActivos",
+                type: "GET",
+                dataType: "json",
+                contentType: "application/json; charset=utf-8",
+                success: function (respuesta) {
+                    var html = "";
+                    if (respuesta.error) {
+                        alert("Error: " + respuesta.error);
+                        return;
+                    }
+
+                    if (respuesta.data.length === 0) {
+                        html = "<tr><td colspan='5' class='text-center text-muted'>No hay arriendos pendientes.</td></tr>";
+                    } else {
+                        $.each(respuesta.data, function (i, item) {
+                            html += "<tr>";
+                            html += "<td>" + item.NombreCliente + "</td>";
+                            html += "<td>" + item.TituloPelicula + "</td>";
+                            html += "<td>" + item.FechaArriendo + "</td>";
+                            html += "<td>$" + item.PrecioUnitario.toFixed(2) + "</td>";
+                            html += "<td>";
+                            // Botón DEVOLVER
+                            html += "<button class='btn btn-success btn-sm' onclick='Devolver(" + item.Id + ")'>Devolver</button>";
+                            html += "</td>";
+                            html += "</tr>";
+                        });
+                    }
+                    $("#tablaActivos tbody").html(html);
+                },
+                error: function (err) { alert("Error cargando activos: " + err.responseText); }
+            });
+        }
+
+        // 7. DEVOLVER PELÍCULA
+        function Devolver(detalleId) {
+            if (confirm("¿Confirmar devolución de la película?")) {
+                $.ajax({
+                    url: "/Arriendos/Devolver",
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    data: JSON.stringify({ detalleId: detalleId }),
+                    dataType: "json",
+                    success: function (respuesta) {
+                        if (respuesta.success) {
+                            alert("Devolución exitosa. Stock actualizado.");
+                            CargarActivos(); // Refrescar lista
+                            // Opcional: Recargar combos para ver el stock recuperado
+                        } else {
+                            alert("Error: " + respuesta.message);
+                        }
+                    },
+                    error: function (err) { alert("Error al devolver: " + err.responseText); }
+                });
+            }
+        }
+
+
+    </script>
+}

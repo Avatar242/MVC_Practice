@@ -1,0 +1,375 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+  <!-- EF Runtime content -->
+  <edmx:Runtime>
+    <!-- SSDL content -->
+    <edmx:StorageModels>
+      <Schema Namespace="VHS_Rental_DBModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+        <EntityType Name="Arriendos">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="ClienteId" Type="int" Nullable="false" />
+          <Property Name="FechaArriendo" Type="datetime" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Clientes">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Nombre" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="Apellido" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="DNI" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="Telefono" Type="nvarchar" MaxLength="20" />
+          <Property Name="Email" Type="nvarchar" MaxLength="100" />
+          <Property Name="FechaRegistro" Type="datetime" />
+        </EntityType>
+        <EntityType Name="DetalleArriendo">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="ArriendoId" Type="int" Nullable="false" />
+          <Property Name="PeliculaId" Type="int" Nullable="false" />
+          <Property Name="PrecioUnitario" Type="decimal" Precision="10" Scale="2" Nullable="false" />
+          <Property Name="FechaDevolucion" Type="datetime" />
+        </EntityType>
+        <EntityType Name="Generos">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Nombre" Type="nvarchar" MaxLength="50" Nullable="false" />
+          <Property Name="Activo" Type="bit" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Peliculas">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Titulo" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="Director" Type="nvarchar" MaxLength="100" />
+          <Property Name="GeneroId" Type="int" Nullable="false" />
+          <Property Name="PrecioAlquiler" Type="decimal" Precision="10" Scale="2" Nullable="false" />
+          <Property Name="Stock" Type="int" Nullable="false" />
+          <Property Name="FechaIngreso" Type="datetime" />
+          <Property Name="Activo" Type="bit" Nullable="false" />
+        </EntityType>
+        <Association Name="FK_Arriendos_Clientes">
+          <End Role="Clientes" Type="Self.Clientes" Multiplicity="1" />
+          <End Role="Arriendos" Type="Self.Arriendos" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Clientes">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Arriendos">
+              <PropertyRef Name="ClienteId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Detalle_Arriendo">
+          <End Role="Arriendos" Type="Self.Arriendos" Multiplicity="1" />
+          <End Role="DetalleArriendo" Type="Self.DetalleArriendo" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Arriendos">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="DetalleArriendo">
+              <PropertyRef Name="ArriendoId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Detalle_Pelicula">
+          <End Role="Peliculas" Type="Self.Peliculas" Multiplicity="1" />
+          <End Role="DetalleArriendo" Type="Self.DetalleArriendo" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Peliculas">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="DetalleArriendo">
+              <PropertyRef Name="PeliculaId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Peliculas_Generos">
+          <End Role="Generos" Type="Self.Generos" Multiplicity="1" />
+          <End Role="Peliculas" Type="Self.Peliculas" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Generos">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Peliculas">
+              <PropertyRef Name="GeneroId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Function Name="sp_DevolverPelicula" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="DetalleId" Type="int" Mode="In" />
+        </Function>
+        <Function Name="sp_GenerarArriendoUnitario" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="ClienteId" Type="int" Mode="In" />
+          <Parameter Name="PeliculaId" Type="int" Mode="In" />
+          <Parameter Name="NuevoArriendoId" Type="int" Mode="InOut" />
+        </Function>
+        <Function Name="sp_VerificarStock" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="PeliculaId" Type="int" Mode="In" />
+        </Function>
+        <EntityContainer Name="VHS_Rental_DBModelStoreContainer">
+          <EntitySet Name="Arriendos" EntityType="Self.Arriendos" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Clientes" EntityType="Self.Clientes" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="DetalleArriendo" EntityType="Self.DetalleArriendo" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Generos" EntityType="Self.Generos" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Peliculas" EntityType="Self.Peliculas" Schema="dbo" store:Type="Tables" />
+          <AssociationSet Name="FK_Arriendos_Clientes" Association="Self.FK_Arriendos_Clientes">
+            <End Role="Clientes" EntitySet="Clientes" />
+            <End Role="Arriendos" EntitySet="Arriendos" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Detalle_Arriendo" Association="Self.FK_Detalle_Arriendo">
+            <End Role="Arriendos" EntitySet="Arriendos" />
+            <End Role="DetalleArriendo" EntitySet="DetalleArriendo" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Detalle_Pelicula" Association="Self.FK_Detalle_Pelicula">
+            <End Role="Peliculas" EntitySet="Peliculas" />
+            <End Role="DetalleArriendo" EntitySet="DetalleArriendo" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Peliculas_Generos" Association="Self.FK_Peliculas_Generos">
+            <End Role="Generos" EntitySet="Generos" />
+            <End Role="Peliculas" EntitySet="Peliculas" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema>
+    </edmx:StorageModels>
+    <!-- CSDL content -->
+    <edmx:ConceptualModels>
+      <Schema Namespace="VHS_Rental_DBModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
+        <EntityType Name="Arriendos">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="ClienteId" Type="Int32" Nullable="false" />
+          <Property Name="FechaArriendo" Type="DateTime" Nullable="false" Precision="3" />
+          <NavigationProperty Name="Clientes" Relationship="Self.FK_Arriendos_Clientes" FromRole="Arriendos" ToRole="Clientes" />
+          <NavigationProperty Name="DetalleArriendo" Relationship="Self.FK_Detalle_Arriendo" FromRole="Arriendos" ToRole="DetalleArriendo" />
+        </EntityType>
+        <EntityType Name="Clientes">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Nombre" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Apellido" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="DNI" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Telefono" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="Email" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="FechaRegistro" Type="DateTime" Precision="3" />
+          <NavigationProperty Name="Arriendos" Relationship="Self.FK_Arriendos_Clientes" FromRole="Clientes" ToRole="Arriendos" />
+        </EntityType>
+        <EntityType Name="DetalleArriendo">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="ArriendoId" Type="Int32" Nullable="false" />
+          <Property Name="PeliculaId" Type="Int32" Nullable="false" />
+          <Property Name="PrecioUnitario" Type="Decimal" Precision="10" Scale="2" Nullable="false" />
+          <Property Name="FechaDevolucion" Type="DateTime" Precision="3" />
+          <NavigationProperty Name="Arriendos" Relationship="Self.FK_Detalle_Arriendo" FromRole="DetalleArriendo" ToRole="Arriendos" />
+          <NavigationProperty Name="Peliculas" Relationship="Self.FK_Detalle_Pelicula" FromRole="DetalleArriendo" ToRole="Peliculas" />
+        </EntityType>
+        <EntityType Name="Generos">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Nombre" Type="String" MaxLength="50" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Activo" Type="Boolean" Nullable="false" />
+          <NavigationProperty Name="Peliculas" Relationship="Self.FK_Peliculas_Generos" FromRole="Generos" ToRole="Peliculas" />
+        </EntityType>
+        <EntityType Name="Peliculas">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Titulo" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Director" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="GeneroId" Type="Int32" Nullable="false" />
+          <Property Name="PrecioAlquiler" Type="Decimal" Precision="10" Scale="2" Nullable="false" />
+          <Property Name="Stock" Type="Int32" Nullable="false" />
+          <Property Name="FechaIngreso" Type="DateTime" Precision="3" />
+          <Property Name="Activo" Type="Boolean" Nullable="false" />
+          <NavigationProperty Name="DetalleArriendo" Relationship="Self.FK_Detalle_Pelicula" FromRole="Peliculas" ToRole="DetalleArriendo" />
+          <NavigationProperty Name="Generos" Relationship="Self.FK_Peliculas_Generos" FromRole="Peliculas" ToRole="Generos" />
+        </EntityType>
+        <Association Name="FK_Arriendos_Clientes">
+          <End Role="Clientes" Type="Self.Clientes" Multiplicity="1" />
+          <End Role="Arriendos" Type="Self.Arriendos" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Clientes">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Arriendos">
+              <PropertyRef Name="ClienteId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Detalle_Arriendo">
+          <End Role="Arriendos" Type="Self.Arriendos" Multiplicity="1" />
+          <End Role="DetalleArriendo" Type="Self.DetalleArriendo" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Arriendos">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="DetalleArriendo">
+              <PropertyRef Name="ArriendoId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Detalle_Pelicula">
+          <End Role="Peliculas" Type="Self.Peliculas" Multiplicity="1" />
+          <End Role="DetalleArriendo" Type="Self.DetalleArriendo" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Peliculas">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="DetalleArriendo">
+              <PropertyRef Name="PeliculaId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Peliculas_Generos">
+          <End Role="Generos" Type="Self.Generos" Multiplicity="1" />
+          <End Role="Peliculas" Type="Self.Peliculas" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Generos">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Peliculas">
+              <PropertyRef Name="GeneroId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="VHS_Rental_DBEntities" annotation:LazyLoadingEnabled="true">
+          <EntitySet Name="Arriendos" EntityType="Self.Arriendos" />
+          <EntitySet Name="Clientes" EntityType="Self.Clientes" />
+          <EntitySet Name="DetalleArriendo" EntityType="Self.DetalleArriendo" />
+          <EntitySet Name="Generos" EntityType="Self.Generos" />
+          <EntitySet Name="Peliculas" EntityType="Self.Peliculas" />
+          <AssociationSet Name="FK_Arriendos_Clientes" Association="Self.FK_Arriendos_Clientes">
+            <End Role="Clientes" EntitySet="Clientes" />
+            <End Role="Arriendos" EntitySet="Arriendos" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Detalle_Arriendo" Association="Self.FK_Detalle_Arriendo">
+            <End Role="Arriendos" EntitySet="Arriendos" />
+            <End Role="DetalleArriendo" EntitySet="DetalleArriendo" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Detalle_Pelicula" Association="Self.FK_Detalle_Pelicula">
+            <End Role="Peliculas" EntitySet="Peliculas" />
+            <End Role="DetalleArriendo" EntitySet="DetalleArriendo" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Peliculas_Generos" Association="Self.FK_Peliculas_Generos">
+            <End Role="Generos" EntitySet="Generos" />
+            <End Role="Peliculas" EntitySet="Peliculas" />
+          </AssociationSet>
+          <FunctionImport Name="sp_DevolverPelicula">
+            <Parameter Name="DetalleId" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="sp_GenerarArriendoUnitario">
+            <Parameter Name="ClienteId" Mode="In" Type="Int32" />
+            <Parameter Name="PeliculaId" Mode="In" Type="Int32" />
+            <Parameter Name="NuevoArriendoId" Mode="InOut" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="sp_VerificarStock" ReturnType="Collection(Int32)">
+            <Parameter Name="PeliculaId" Mode="In" Type="Int32" />
+          </FunctionImport>
+        </EntityContainer>
+      </Schema>
+    </edmx:ConceptualModels>
+    <!-- C-S mapping content -->
+    <edmx:Mappings>
+      <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
+        <EntityContainerMapping StorageEntityContainer="VHS_Rental_DBModelStoreContainer" CdmEntityContainer="VHS_Rental_DBEntities">
+          <EntitySetMapping Name="Arriendos">
+            <EntityTypeMapping TypeName="VHS_Rental_DBModel.Arriendos">
+              <MappingFragment StoreEntitySet="Arriendos">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="ClienteId" ColumnName="ClienteId" />
+                <ScalarProperty Name="FechaArriendo" ColumnName="FechaArriendo" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Clientes">
+            <EntityTypeMapping TypeName="VHS_Rental_DBModel.Clientes">
+              <MappingFragment StoreEntitySet="Clientes">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="Nombre" ColumnName="Nombre" />
+                <ScalarProperty Name="Apellido" ColumnName="Apellido" />
+                <ScalarProperty Name="DNI" ColumnName="DNI" />
+                <ScalarProperty Name="Telefono" ColumnName="Telefono" />
+                <ScalarProperty Name="Email" ColumnName="Email" />
+                <ScalarProperty Name="FechaRegistro" ColumnName="FechaRegistro" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="DetalleArriendo">
+            <EntityTypeMapping TypeName="VHS_Rental_DBModel.DetalleArriendo">
+              <MappingFragment StoreEntitySet="DetalleArriendo">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="ArriendoId" ColumnName="ArriendoId" />
+                <ScalarProperty Name="PeliculaId" ColumnName="PeliculaId" />
+                <ScalarProperty Name="PrecioUnitario" ColumnName="PrecioUnitario" />
+                <ScalarProperty Name="FechaDevolucion" ColumnName="FechaDevolucion" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Generos">
+            <EntityTypeMapping TypeName="VHS_Rental_DBModel.Generos">
+              <MappingFragment StoreEntitySet="Generos">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="Nombre" ColumnName="Nombre" />
+                <ScalarProperty Name="Activo" ColumnName="Activo" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Peliculas">
+            <EntityTypeMapping TypeName="VHS_Rental_DBModel.Peliculas">
+              <MappingFragment StoreEntitySet="Peliculas">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="Titulo" ColumnName="Titulo" />
+                <ScalarProperty Name="Director" ColumnName="Director" />
+                <ScalarProperty Name="GeneroId" ColumnName="GeneroId" />
+                <ScalarProperty Name="PrecioAlquiler" ColumnName="PrecioAlquiler" />
+                <ScalarProperty Name="Stock" ColumnName="Stock" />
+                <ScalarProperty Name="FechaIngreso" ColumnName="FechaIngreso" />
+                <ScalarProperty Name="Activo" ColumnName="Activo" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <FunctionImportMapping FunctionImportName="sp_DevolverPelicula" FunctionName="VHS_Rental_DBModel.Store.sp_DevolverPelicula" />
+          <FunctionImportMapping FunctionImportName="sp_GenerarArriendoUnitario" FunctionName="VHS_Rental_DBModel.Store.sp_GenerarArriendoUnitario" />
+          <FunctionImportMapping FunctionImportName="sp_VerificarStock" FunctionName="VHS_Rental_DBModel.Store.sp_VerificarStock" />
+        </EntityContainerMapping>
+      </Mapping>
+    </edmx:Mappings>
+  </edmx:Runtime>
+  <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <Connection>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="MetadataArtifactProcessing" Value="EmbedInOutputAssembly" />
+      </DesignerInfoPropertySet>
+    </Connection>
+    <Options>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="ValidateOnBuild" Value="true" />
+        <DesignerProperty Name="EnablePluralization" Value="false" />
+        <DesignerProperty Name="IncludeForeignKeysInModel" Value="true" />
+        <DesignerProperty Name="UseLegacyProvider" Value="false" />
+        <DesignerProperty Name="CodeGenerationStrategy" Value="None" />
+      </DesignerInfoPropertySet>
+    </Options>
+    <!-- Diagram content (shape and connector positions) -->
+    <Diagrams></Diagrams>
+  </Designer>
+</edmx:Edmx>

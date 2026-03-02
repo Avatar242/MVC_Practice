@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="193ea749cce4494882ab0dd886c43541" Name="Diagram1">
+        <EntityTypeShape EntityType="VHS_Rental_DBModel.Arriendos" Width="1.5" PointX="3" PointY="5.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="VHS_Rental_DBModel.Clientes" Width="1.5" PointX="0.75" PointY="5.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="VHS_Rental_DBModel.DetalleArriendo" Width="1.5" PointX="5.25" PointY="1.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="VHS_Rental_DBModel.Generos" Width="1.5" PointX="0.75" PointY="1.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="VHS_Rental_DBModel.Peliculas" Width="1.5" PointX="3" PointY="1" IsExpanded="true" />
+        <AssociationConnector Association="VHS_Rental_DBModel.FK_Arriendos_Clientes" ManuallyRouted="false" />
+        <AssociationConnector Association="VHS_Rental_DBModel.FK_Detalle_Arriendo" ManuallyRouted="false" />
+        <AssociationConnector Association="VHS_Rental_DBModel.FK_Detalle_Pelicula" ManuallyRouted="false" />
+        <AssociationConnector Association="VHS_Rental_DBModel.FK_Peliculas_Generos" ManuallyRouted="false" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

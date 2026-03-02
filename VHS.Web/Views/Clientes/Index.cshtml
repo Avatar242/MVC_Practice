@@ -1,0 +1,217 @@
+﻿@{
+    ViewBag.Title = "Gestión de Clientes";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Gestión de Clientes</h2>
+        <button type="button" class="btn btn-primary" onclick="AbrirModal(0)">
+            <i class="fa fa-user-plus"></i> Nuevo Cliente
+        </button>
+    </div>
+
+    <!-- TABLA DE RESULTADOS -->
+    <table class="table table-striped table-hover table-bordered" id="tablaClientes">
+        <thead class="thead-dark">
+            <tr>
+                <th>Nombre</th>
+                <th>Apellido</th>
+                <th>DNI</th>
+                <th>Teléfono</th>
+                <th>Email</th>
+                <th style="width: 150px;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td colspan="6" class="text-center">Cargando clientes...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- MODAL DE CREACIÓN / EDICIÓN -->
+<div class="modal fade" id="modalCliente" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tituloModal">Nuevo Cliente</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="frmCliente">
+                    <input type="hidden" id="Id" value="0" />
+
+                    <div class="form-group">
+                        <label>Nombre</label>
+                        <input type="text" class="form-control" id="Nombre" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Apellido</label>
+                        <input type="text" class="form-control" id="Apellido" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label>DNI</label>
+                        <input type="text" class="form-control" id="DNI" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Teléfono</label>
+                        <input type="text" class="form-control" id="Telefono" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" class="form-control" id="Email" />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="Guardar()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(document).ready(function () {
+            CargarTabla();
+        });
+
+        // 1. LISTAR
+        function CargarTabla() {
+            $.ajax({
+                url: "/Clientes/Listar",
+                type: "GET",
+                dataType: "json",
+                contentType: "application/json; charset=utf-8",
+                success: function (respuesta) {
+                    var html = "";
+                    if (respuesta.error) {
+                        alert("Error: " + respuesta.error);
+                        return;
+                    }
+
+                    if (respuesta.data.length === 0) {
+                        html = "<tr><td colspan='6' class='text-center'>No se encontraron clientes.</td></tr>";
+                    } else {
+                        $.each(respuesta.data, function (i, item) {
+                            html += "<tr>";
+                            html += "<td>" + item.Nombre + "</td>";
+                            html += "<td>" + item.Apellido + "</td>";
+                            html += "<td>" + item.DNI + "</td>";
+                            html += "<td>" + (item.Telefono || "-") + "</td>";
+                            html += "<td>" + (item.Email || "-") + "</td>";
+                            html += "<td>";
+                            html += "<button class='btn btn-warning btn-sm mr-2' onclick='AbrirModal(" + item.Id + ")'>Editar</button>";
+                            html += "<button class='btn btn-danger btn-sm' onclick='Eliminar(" + item.Id + ")'>Borrar</button>";
+                            html += "</td>";
+                            html += "</tr>";
+                        });
+                    }
+                    $("#tablaClientes tbody").html(html);
+                },
+                error: function (err) {
+                    alert("Error de servidor: " + err.responseText);
+                }
+            });
+        }
+
+        // 2. ABRIR MODAL
+        function AbrirModal(id) {
+            // Limpiar
+            $("#Id").val(0);
+            $("#Nombre").val("");
+            $("#Apellido").val("");
+            $("#DNI").val("");
+            $("#Telefono").val("");
+            $("#Email").val("");
+
+            if (id === 0) {
+                $("#tituloModal").text("Nuevo Cliente");
+                $("#modalCliente").modal("show");
+            } else {
+                $.ajax({
+                    url: "/Clientes/Obtener/" + id,
+                    type: "GET",
+                    dataType: "json",
+                    contentType: "application/json; charset=utf-8",
+                    success: function (dto) {
+                        if (dto.error) {
+                            alert(dto.error); return;
+                        }
+                        $("#Id").val(dto.Id);
+                        $("#Nombre").val(dto.Nombre);
+                        $("#Apellido").val(dto.Apellido);
+                        $("#DNI").val(dto.DNI);
+                        $("#Telefono").val(dto.Telefono);
+                        $("#Email").val(dto.Email);
+
+                        $("#tituloModal").text("Editar Cliente");
+                        $("#modalCliente").modal("show");
+                    },
+                    error: function (err) { alert("Error: " + err.responseText); }
+                });
+            }
+        }
+
+        // 3. GUARDAR
+        function Guardar() {
+            var cliente = {
+                Id: $("#Id").val(),
+                Nombre: $("#Nombre").val(),
+                Apellido: $("#Apellido").val(),
+                DNI: $("#DNI").val(),
+                Telefono: $("#Telefono").val(),
+                Email: $("#Email").val()
+            };
+
+            // Validaciones Cliente
+            if (cliente.Nombre == "" || cliente.Apellido == "" || cliente.DNI == "") {
+                alert("Nombre, Apellido y DNI son obligatorios.");
+                return;
+            }
+
+            $.ajax({
+                url: "/Clientes/Guardar",
+                type: "POST",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(cliente),
+                dataType: "json",
+                success: function (respuesta) {
+                    if (respuesta.success) {
+                        $("#modalCliente").modal("hide");
+                        CargarTabla();
+                    } else {
+                        alert("Error: " + respuesta.message);
+                    }
+                },
+                error: function (err) { alert("Error: " + err.responseText); }
+            });
+        }
+
+        // 4. ELIMINAR
+        function Eliminar(id) {
+            if (confirm("¿Está seguro de eliminar este cliente?")) {
+                $.ajax({
+                    url: "/Clientes/Eliminar/" + id,
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    success: function (respuesta) {
+                        if (respuesta.success) {
+                            CargarTabla();
+                        } else {
+                            alert("Error: " + respuesta.message);
+                        }
+                    },
+                    error: function (err) { alert("Error: " + err.responseText); }
+                });
+            }
+        }
+    </script>
+}

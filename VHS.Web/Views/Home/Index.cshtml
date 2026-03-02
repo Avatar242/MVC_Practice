@@ -1,0 +1,40 @@
+﻿@{
+    ViewBag.Title = "Inicio";
+}
+
+<div class="jumbotron">
+    <h1 class="display-4">¡Bienvenido al Videoclub VHS!</h1>
+    <p class="lead">Sistema de gestión de arriendos, clientes y catálogo de películas.</p>
+    <hr class="my-4">
+    <p>Seleccione una opción del menú para comenzar.</p>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Películas</h5>
+                    <p class="card-text">Gestionar catálogo de cintas VHS.</p>
+                    <a href="@Url.Action("Index", "Peliculas")" class="btn btn-primary">Ir a Películas</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Clientes</h5>
+                    <p class="card-text">Administrar base de clientes.</p>
+                    <a href="@Url.Action("Index", "Clientes")" class="btn btn-success">Ir a Clientes</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Arriendos</h5>
+                    <p class="card-text">Generar transacciones de alquiler.</p>
+                    <a href="@Url.Action("Index", "Arriendos")" class="btn btn-warning">Nuevo Arriendo</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
